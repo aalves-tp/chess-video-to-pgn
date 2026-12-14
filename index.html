@@ -8,6 +8,7 @@ input,button,textarea{font-size:16px;padding:10px;margin:4px 0;width:100%;box-si
 button{background:#2d6cdf;color:#fff;border:0;border-radius:8px}
 button:disabled{background:#999}
 canvas{width:100%;border:1px solid #ccc;touch-action:manipulation}
+#dbgwrap canvas{width:140px;height:140px}
 textarea{height:200px;font-family:monospace}
 label{display:block;margin:6px 0}
 label.c{display:flex;gap:8px;align-items:center}label.c input{width:auto}
@@ -23,8 +24,11 @@ label.c{display:flex;gap:8px;align-items:center}label.c input{width:auto}
 <p id="hint">2. Tap the board's top-left corner, then its bottom-right corner (must hug the 8x8 squares).</p>
 <canvas id="cv" width="10" height="10"></canvas>
 <video id="v" muted playsinline webkit-playsinline preload="auto"></video>
+<label>Sensitivity threshold: <b id="tv">4</b> (lower = more sensitive)<input type="range" id="thr" min="1" max="20" value="4"></label>
+<div id="dbgwrap">Analysed board (should show exactly the 8x8 squares):<br></div>
 <button id="go" disabled>3. Convert</button>
 <p id="st"></p>
+<p id="dbg" style="font-size:13px;color:#555"></p>
 <textarea id="out" placeholder="PGN appears here (editable)"></textarea>
 <div class="row"><button id="dl">Download</button><button id="cp">Copy</button><button id="sh">Share</button></div>
 <script type="module">
@@ -32,7 +36,9 @@ import {Chess} from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
 const $=id=>document.getElementById(id);
 const vid=$('v'),cv=$('cv'),ctx=cv.getContext('2d');
 let corners=[],box=null;
-const THR=4,STEP=0.2,SETTLE=3;
+const THR=()=>+$('thr').value,STEP=0.2,SETTLE=3;
+$('thr').oninput=()=>{$('tv').textContent=$('thr').value;};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function seek(t){return new Promise(r=>{let done=false;const fin=()=>{if(done)return;done=true;vid.removeEventListener('seeked',fin);r()};vid.addEventListener('seeked',fin);setTimeout(fin,2500);vid.currentTime=t;});}
 function redraw(){
  ctx.drawImage(vid,0,0,cv.width,cv.height);
@@ -49,7 +55,7 @@ $('file').onchange=async e=>{
  try{await vid.play();}catch(_){}
  vid.pause();
  await seek(Math.min(0.1,vid.duration/2));
- await new Promise(r=>setTimeout(r,200));
+ await sleep(200);
  corners=[];box=null;redraw();$('go').disabled=true;
  $('st').textContent='Video loaded. Tap the board corners.';
 };
@@ -62,12 +68,13 @@ cv.addEventListener('pointerdown',e=>{
  if(corners.length===2){
   const [a,b]=corners;const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);
   const s=Math.min(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
-  if(s>40){box={x,y,s};$('go').disabled=false;}
+  if(s>40){box={x,y,s};$('go').disabled=false;grab();}
  }
  redraw();
  if(corners.length===1){ctx.fillStyle='red';ctx.beginPath();ctx.arc(p.x,p.y,cv.width/100,0,7);ctx.fill();}
 });
 const off=document.createElement('canvas');off.width=off.height=256;
+$('dbgwrap').appendChild(off);
 const octx=off.getContext('2d',{willReadFrequently:true});
 function grab(){
  octx.drawImage(vid,box.x,box.y,box.s,box.s,0,0,256,256);
@@ -120,23 +127,29 @@ function buildPgn(game){
 $('go').onclick=async()=>{
  $('go').disabled=true;
  const game=new Chess();
- let ref=null,prev=null,stable=0;
+ let ref=null,prev=null,stable=0,peak=0,settled=0,cand=0,rej=0;
  const dur=vid.duration;
  for(let t=0;t<dur;t+=STEP){
-  await seek(t);
+  await seek(t);await sleep(40);
   const cur=grab();
   if(!ref){ref=cur;prev=cur;continue;}
-  const moving=Math.max(...diff(prev,cur))>THR;
+  const thr=THR();
+  const mx=Math.max(...diff(prev,cur));peak=Math.max(peak,mx);
+  const moving=mx>thr;
   prev=cur;stable=moving?0:stable+1;
   if(stable===SETTLE){
+   settled++;
    const d=diff(ref,cur);
-   if(d.filter(v=>v>THR).length>=2){
+   if(d.filter(v=>v>thr).length>=2){
+    cand++;
     const [m,sc]=bestMove(game,d);
-    if(m&&sc>THR){game.move({from:m.from,to:m.to,promotion:'q'});ref=cur;
+    if(m&&sc>thr){game.move({from:m.from,to:m.to,promotion:'q'});ref=cur;
      $('out').value=buildPgn(game);if(game.isGameOver())break;}
+    else rej++;
    }
   }
   $('st').textContent=`Scanning ${Math.round(100*t/dur)}% - ${game.history().length} moves`;
+  $('dbg').textContent=`Debug: peak frame-to-frame change ${peak.toFixed(1)}, settled ${settled}, candidate changes ${cand}, rejected ${rej}`;
  }
  $('out').value=buildPgn(game);
  $('st').textContent=`Done: ${game.history().length} moves. You can edit the PGN below.`;
