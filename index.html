@@ -11,7 +11,7 @@ canvas{width:100%;border:1px solid #ccc;touch-action:manipulation}
 textarea{height:200px;font-family:monospace}
 label{display:block;margin:6px 0}
 label.c{display:flex;gap:8px;align-items:center}label.c input{width:auto}
-#v{display:none}
+#v{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none}
 .row{display:flex;gap:8px}
 </style></head><body>
 <h2>Chess video &rarr; PGN</h2>
@@ -22,7 +22,7 @@ label.c{display:flex;gap:8px;align-items:center}label.c input{width:auto}
 <label>1. Choose the screen recording<input id="file" type="file" accept="video/*"></label>
 <p id="hint">2. Tap the board's top-left corner, then its bottom-right corner (must hug the 8x8 squares).</p>
 <canvas id="cv" width="10" height="10"></canvas>
-<video id="v" muted playsinline preload="auto"></video>
+<video id="v" muted playsinline webkit-playsinline preload="auto"></video>
 <button id="go" disabled>3. Convert</button>
 <p id="st"></p>
 <textarea id="out" placeholder="PGN appears here (editable)"></textarea>
@@ -33,7 +33,7 @@ const $=id=>document.getElementById(id);
 const vid=$('v'),cv=$('cv'),ctx=cv.getContext('2d');
 let corners=[],box=null;
 const THR=4,STEP=0.2,SETTLE=3;
-function seek(t){return new Promise(r=>{const h=()=>{vid.removeEventListener('seeked',h);r()};vid.addEventListener('seeked',h);vid.currentTime=t;});}
+function seek(t){return new Promise(r=>{let done=false;const fin=()=>{if(done)return;done=true;vid.removeEventListener('seeked',fin);r()};vid.addEventListener('seeked',fin);setTimeout(fin,2500);vid.currentTime=t;});}
 function redraw(){
  ctx.drawImage(vid,0,0,cv.width,cv.height);
  if(box){ctx.strokeStyle='red';ctx.lineWidth=Math.max(3,cv.width/250);ctx.strokeRect(box.x,box.y,box.s,box.s);
@@ -41,10 +41,17 @@ function redraw(){
 }
 $('file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
- vid.src=URL.createObjectURL(f);
- await new Promise(r=>vid.onloadeddata=r);
+ $('st').textContent='Loading video...';
+ vid.onerror=()=>{$('st').textContent='This browser cannot decode this video. Try an MP4 (H.264) file.';};
+ vid.src=URL.createObjectURL(f);vid.load();
+ await new Promise(r=>vid.onloadedmetadata=r);
  cv.width=vid.videoWidth;cv.height=vid.videoHeight;
- await seek(0.01);corners=[];box=null;redraw();$('go').disabled=true;
+ try{await vid.play();}catch(_){}
+ vid.pause();
+ await seek(Math.min(0.1,vid.duration/2));
+ await new Promise(r=>setTimeout(r,200));
+ corners=[];box=null;redraw();$('go').disabled=true;
+ $('st').textContent='Video loaded. Tap the board corners.';
 };
 cv.addEventListener('pointerdown',e=>{
  if(!vid.videoWidth)return;
