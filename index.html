@@ -4,7 +4,7 @@
 <title>Chess Video to PGN</title>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;padding:12px;max-width:720px;margin:auto;background:#fafafa;color:#222}
-input,button,textarea{font-size:16px;padding:10px;margin:4px 0;width:100%;box-sizing:border-box}
+input,button,textarea,select{font-size:16px;padding:10px;margin:4px 0;width:100%;box-sizing:border-box}
 button{background:#2d6cdf;color:#fff;border:0;border-radius:8px}
 button:disabled{background:#999}
 canvas{width:100%;border:1px solid #ccc;touch-action:manipulation}
@@ -25,6 +25,7 @@ label.c{display:flex;gap:8px;align-items:center}label.c input{width:auto}
 <canvas id="cv" width="10" height="10"></canvas>
 <video id="v" muted playsinline webkit-playsinline preload="auto"></video>
 <label>Sensitivity threshold: <b id="tv">4</b> (lower = more sensitive)<input type="range" id="thr" min="1" max="20" value="4"></label>
+<label>Scan speed<select id="speed"><option value="1">1x (most reliable)</option><option value="2" selected>2x</option><option value="4">4x</option></select></label>
 <div id="dbgwrap">Analysed board (should show exactly the 8x8 squares):<br></div>
 <button id="go" disabled>3. Convert</button>
 <p id="st"></p>
@@ -124,35 +125,61 @@ function buildPgn(game){
  game.history().forEach((m,i)=>{t+=(i%2?'':`${i/2+1}. `)+m+' ';});
  return t+res+'\n';
 }
+function makeScanner(){
+ const game=new Chess();
+ let ref=null,prev=null,stable=0,peak=0,settled=0,cand=0,rej=0,rebase=0,last=0,frames=0;
+ return {game,
+  step(frac){
+   const cur=grab();frames++;
+   if(!ref){ref=cur;prev=cur;return false;}
+   const thr=THR();
+   const mx=Math.max(...diff(prev,cur));last=mx;peak=Math.max(peak,mx);
+   prev=cur;stable=mx>thr?0:stable+1;
+   if(stable===SETTLE){
+    settled++;
+    const d=diff(ref,cur);
+    const n=d.filter(v=>v>thr).length;
+    if(n>=10&&game.history().length===0){ref=cur;rebase++;}
+    else if(n>=2){
+     cand++;
+     const [m,sc]=bestMove(game,d);
+     if(m&&sc>thr){game.move({from:m.from,to:m.to,promotion:'q'});ref=cur;$('out').value=buildPgn(game);}
+     else rej++;
+    }
+   }
+   $('st').textContent=`Scanning ${Math.round(100*frac)}% - ${game.history().length} moves`;
+   $('dbg').textContent=`Debug: frames ${frames}, current change ${last.toFixed(1)}, peak ${peak.toFixed(1)}, settled ${settled}, candidates ${cand}, rejected ${rej}, re-baselined ${rebase}`;
+   return game.isGameOver();
+  }};
+}
 $('go').onclick=async()=>{
  $('go').disabled=true;
- const game=new Chess();
- let ref=null,prev=null,stable=0,peak=0,settled=0,cand=0,rej=0;
+ const sc=makeScanner();
  const dur=vid.duration;
- for(let t=0;t<dur;t+=STEP){
-  await seek(t);await sleep(40);
-  const cur=grab();
-  if(!ref){ref=cur;prev=cur;continue;}
-  const thr=THR();
-  const mx=Math.max(...diff(prev,cur));peak=Math.max(peak,mx);
-  const moving=mx>thr;
-  prev=cur;stable=moving?0:stable+1;
-  if(stable===SETTLE){
-   settled++;
-   const d=diff(ref,cur);
-   if(d.filter(v=>v>thr).length>=2){
-    cand++;
-    const [m,sc]=bestMove(game,d);
-    if(m&&sc>thr){game.move({from:m.from,to:m.to,promotion:'q'});ref=cur;
-     $('out').value=buildPgn(game);if(game.isGameOver())break;}
-    else rej++;
-   }
+ await seek(0.05);await sleep(150);
+ if('requestVideoFrameCallback' in vid){
+  vid.playbackRate=+$('speed').value;
+  await new Promise(async res=>{
+   let fin=false,lastT=-1;
+   const end=()=>{if(fin)return;fin=true;vid.pause();res();};
+   vid.onended=end;
+   const cb=(now,meta)=>{
+    if(fin)return;
+    if(lastT<0||meta.mediaTime-lastT>=STEP){lastT=meta.mediaTime;if(sc.step(meta.mediaTime/dur)){end();return;}}
+    vid.requestVideoFrameCallback(cb);
+   };
+   vid.requestVideoFrameCallback(cb);
+   try{await vid.play();}catch(e){$('st').textContent='Playback was blocked by the browser. Tap Convert again.';end();}
+  });
+  vid.playbackRate=1;
+ } else {
+  for(let t=0;t<dur;t+=STEP){
+   await seek(t);await sleep(40);
+   if(sc.step(t/dur))break;
   }
-  $('st').textContent=`Scanning ${Math.round(100*t/dur)}% - ${game.history().length} moves`;
-  $('dbg').textContent=`Debug: peak frame-to-frame change ${peak.toFixed(1)}, settled ${settled}, candidate changes ${cand}, rejected ${rej}`;
  }
- $('out').value=buildPgn(game);
- $('st').textContent=`Done: ${game.history().length} moves. You can edit the PGN below.`;
+ $('out').value=buildPgn(sc.game);
+ $('st').textContent=`Done: ${sc.game.history().length} moves. You can edit the PGN below.`;
  $('go').disabled=false;
 };
 $('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('out').value],{type:'application/x-chess-pgn'}));a.download='game.pgn';a.click();};
