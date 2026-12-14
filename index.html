@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chess Video to PGN</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:12px;max-width:720px;margin:auto;background:#fafafa;color:#222}
+input,button,textarea{font-size:16px;padding:10px;margin:4px 0;width:100%;box-sizing:border-box}
+button{background:#2d6cdf;color:#fff;border:0;border-radius:8px}
+button:disabled{background:#999}
+canvas{width:100%;border:1px solid #ccc;touch-action:manipulation}
+textarea{height:200px;font-family:monospace}
+label{display:block;margin:6px 0}
+label.c{display:flex;gap:8px;align-items:center}label.c input{width:auto}
+#v{display:none}
+.row{display:flex;gap:8px}
+</style></head><body>
+<h2>Chess video &rarr; PGN</h2>
+<p>Runs entirely in your browser. Nothing is uploaded.</p>
+<div class="row"><input id="white" placeholder="White player"><input id="black" placeholder="Black player"></div>
+<input id="event" placeholder="Event" value="Online game">
+<label class="c"><input type="checkbox" id="flip"> Black is at the bottom of the screen</label>
+<label>1. Choose the screen recording<input id="file" type="file" accept="video/*"></label>
+<p id="hint">2. Tap the board's top-left corner, then its bottom-right corner (must hug the 8x8 squares).</p>
+<canvas id="cv" width="10" height="10"></canvas>
+<video id="v" muted playsinline preload="auto"></video>
+<button id="go" disabled>3. Convert</button>
+<p id="st"></p>
+<textarea id="out" placeholder="PGN appears here (editable)"></textarea>
+<div class="row"><button id="dl">Download</button><button id="cp">Copy</button><button id="sh">Share</button></div>
+<script type="module">
+import {Chess} from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
+const $=id=>document.getElementById(id);
+const vid=$('v'),cv=$('cv'),ctx=cv.getContext('2d');
+let corners=[],box=null;
+const THR=4,STEP=0.2,SETTLE=3;
+function seek(t){return new Promise(r=>{const h=()=>{vid.removeEventListener('seeked',h);r()};vid.addEventListener('seeked',h);vid.currentTime=t;});}
+function redraw(){
+ ctx.drawImage(vid,0,0,cv.width,cv.height);
+ if(box){ctx.strokeStyle='red';ctx.lineWidth=Math.max(3,cv.width/250);ctx.strokeRect(box.x,box.y,box.s,box.s);
+  for(let i=1;i<8;i++){ctx.beginPath();ctx.moveTo(box.x+i*box.s/8,box.y);ctx.lineTo(box.x+i*box.s/8,box.y+box.s);ctx.moveTo(box.x,box.y+i*box.s/8);ctx.lineTo(box.x+box.s,box.y+i*box.s/8);ctx.lineWidth=1;ctx.stroke();}}
+}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ vid.src=URL.createObjectURL(f);
+ await new Promise(r=>vid.onloadeddata=r);
+ cv.width=vid.videoWidth;cv.height=vid.videoHeight;
+ await seek(0.01);corners=[];box=null;redraw();$('go').disabled=true;
+};
+cv.addEventListener('pointerdown',e=>{
+ if(!vid.videoWidth)return;
+ const r=cv.getBoundingClientRect();
+ const p={x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height};
+ if(corners.length>=2)corners=[];
+ corners.push(p);box=null;
+ if(corners.length===2){
+  const [a,b]=corners;const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);
+  const s=Math.min(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+  if(s>40){box={x,y,s};$('go').disabled=false;}
+ }
+ redraw();
+ if(corners.length===1){ctx.fillStyle='red';ctx.beginPath();ctx.arc(p.x,p.y,cv.width/100,0,7);ctx.fill();}
+});
+const off=document.createElement('canvas');off.width=off.height=256;
+const octx=off.getContext('2d',{willReadFrequently:true});
+function grab(){
+ octx.drawImage(vid,box.x,box.y,box.s,box.s,0,0,256,256);
+ const d=octx.getImageData(0,0,256,256).data;
+ const sq=[];
+ for(let i=0;i<64;i++)sq.push(new Float32Array(484));
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const flip=$('flip').checked;
+  const file=flip?7-c:c,rank=flip?r:7-r;
+  const a=sq[rank*8+file];let k=0;
+  for(let y=0;y<22;y++)for(let x=0;x<22;x++){
+   const o=((r*32+5+y)*256+c*32+5+x)*4;
+   a[k++]=0.299*d[o]+0.587*d[o+1]+0.114*d[o+2];
+  }
+ }
+ return sq;
+}
+function diff(a,b){
+ return a.map((s,i)=>{let t=0;for(let k=0;k<484;k++)t+=Math.abs(s[k]-b[i][k]);return t/484;});
+}
+const idx=s=>(parseInt(s[1])-1)*8+s.charCodeAt(0)-97;
+function affected(m){
+ const s=new Set([idx(m.from),idx(m.to)]);
+ const rank=parseInt(m.from[1]);
+ if(m.flags.includes('k')){s.add(idx('h'+rank));s.add(idx('f'+rank));}
+ if(m.flags.includes('q')){s.add(idx('a'+rank));s.add(idx('d'+rank));}
+ if(m.flags.includes('e'))s.add(idx(m.to[0]+m.from[1]));
+ return s;
+}
+function bestMove(game,d){
+ const total=d.reduce((a,b)=>a+b,0);
+ let best=null,bs=-1e9;
+ for(const m of game.moves({verbose:true})){
+  if(m.promotion&&m.promotion!=='q')continue;
+  let inside=0;for(const s of affected(m))inside+=d[s];
+  const score=inside-0.6*(total-inside)+0.5*Math.min(d[idx(m.from)],d[idx(m.to)]);
+  if(score>bs){bs=score;best=m;}
+ }
+ return [best,bs];
+}
+function buildPgn(game){
+ let res='*';
+ if(game.isCheckmate())res=game.turn()==='w'?'0-1':'1-0';else if(game.isDraw())res='1/2-1/2';
+ const d=new Date(),pad=n=>String(n).padStart(2,'0');
+ const h=[['Event',$('event').value||'?'],['Site','?'],['Date',`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`],['Round','?'],['White',$('white').value||'?'],['Black',$('black').value||'?'],['Result',res]];
+ let t=h.map(([k,v])=>`[${k} "${v.replace(/"/g,"'")}"]`).join('\n')+'\n\n';
+ game.history().forEach((m,i)=>{t+=(i%2?'':`${i/2+1}. `)+m+' ';});
+ return t+res+'\n';
+}
+$('go').onclick=async()=>{
+ $('go').disabled=true;
+ const game=new Chess();
+ let ref=null,prev=null,stable=0;
+ const dur=vid.duration;
+ for(let t=0;t<dur;t+=STEP){
+  await seek(t);
+  const cur=grab();
+  if(!ref){ref=cur;prev=cur;continue;}
+  const moving=Math.max(...diff(prev,cur))>THR;
+  prev=cur;stable=moving?0:stable+1;
+  if(stable===SETTLE){
+   const d=diff(ref,cur);
+   if(d.filter(v=>v>THR).length>=2){
+    const [m,sc]=bestMove(game,d);
+    if(m&&sc>THR){game.move({from:m.from,to:m.to,promotion:'q'});ref=cur;
+     $('out').value=buildPgn(game);if(game.isGameOver())break;}
+   }
+  }
+  $('st').textContent=`Scanning ${Math.round(100*t/dur)}% - ${game.history().length} moves`;
+ }
+ $('out').value=buildPgn(game);
+ $('st').textContent=`Done: ${game.history().length} moves. You can edit the PGN below.`;
+ $('go').disabled=false;
+};
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('out').value],{type:'application/x-chess-pgn'}));a.download='game.pgn';a.click();};
+$('cp').onclick=()=>navigator.clipboard.writeText($('out').value);
+$('sh').onclick=async()=>{
+ const f=new File([$('out').value],'game.pgn',{type:'text/plain'});
+ if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
+ else if(navigator.share)await navigator.share({text:$('out').value});
+};
+</script></body></html>
