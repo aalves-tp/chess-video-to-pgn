@@ -15,7 +15,7 @@ label.c{display:flex;gap:8px;align-items:center}label.c input{width:auto}
 #v{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none}
 .row{display:flex;gap:8px}
 </style></head><body>
-<h2>Chess video &rarr; PGN</h2>
+<h2>Chess video &rarr; PGN <small style="font-size:12px;color:#888">v5</small></h2>
 <p>Runs entirely in your browser. Nothing is uploaded.</p>
 <div class="row"><input id="white" placeholder="White player"><input id="black" placeholder="Black player"></div>
 <input id="event" placeholder="Event" value="Online game">
@@ -24,8 +24,8 @@ label.c{display:flex;gap:8px;align-items:center}label.c input{width:auto}
 <p id="hint">2. Tap the board's top-left corner, then its bottom-right corner (must hug the 8x8 squares).</p>
 <canvas id="cv" width="10" height="10"></canvas>
 <video id="v" muted playsinline webkit-playsinline preload="auto"></video>
-<label>Change threshold: <b id="tv">8</b> (higher = ignores more noise)<input type="range" id="thr" min="1" max="30" value="8"></label>
-<label>Shortest time a position stays on screen<select id="hold"><option value="0.1">0.1 s (very fast video)</option><option value="0.2" selected>0.2 s</option><option value="0.4">0.4 s</option><option value="0.6">0.6 s (slow, safest vs animations)</option></select></label>
+<label>Change threshold: <b id="tv">30</b> (higher = ignores more noise)<input type="range" id="thr" min="1" max="30" value="30"></label>
+<label>Shortest time a position stays on screen<select id="hold"><option value="0.1" selected>0.1 s (very fast video)</option><option value="0.2">0.2 s</option><option value="0.4">0.4 s</option><option value="0.6">0.6 s (slow, safest vs animations)</option></select></label>
 <label>Scan speed<select id="speed"><option value="1" selected>1x (most reliable)</option><option value="2">2x</option><option value="4">4x</option></select></label>
 <div id="dbgwrap">Analysed board (should show exactly the 8x8 squares):<br></div>
 <button id="go" disabled>3. Convert</button>
@@ -97,25 +97,42 @@ function grab(){
 function diff(a,b){
  return a.map((s,i)=>{let t=0;for(let k=0;k<484;k++)t+=Math.abs(s[k]-b[i][k]);return t/484;});
 }
-const idx=s=>(parseInt(s[1])-1)*8+s.charCodeAt(0)-97;
-function affected(m){
- const s=new Set([idx(m.from),idx(m.to)]);
- const rank=parseInt(m.from[1]);
- if(m.flags.includes('k')){s.add(idx('h'+rank));s.add(idx('f'+rank));}
- if(m.flags.includes('q')){s.add(idx('a'+rank));s.add(idx('d'+rank));}
- if(m.flags.includes('e'))s.add(idx(m.to[0]+m.from[1]));
+function snap(game){
+ const b=game.board(),a=new Array(64);
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=b[r][f];a[(7-r)*8+f]=p?p.color+p.type:'';}
+ return a;
+}
+const ev=(v,thr)=>Math.min(1,Math.max(0,(v-0.25*thr)/(0.5*thr)));
+function scoreSeq(before,after,d,thr,soft){
+ let s=0;
+ for(let i=0;i<64;i++){
+  const e=ev(d[i],thr);
+  if(before[i]===after[i])s-=(soft.has(i)?0.4:1.5)*e;
+  else if(before[i]&&after[i])s+=e-0.3;
+  else s+=2*e-1;
+ }
  return s;
 }
-function bestMove(game,d){
- const total=d.reduce((a,b)=>a+b,0);
+function findMoves(game,d,thr,soft){
+ const before=snap(game);
  let best=null,bs=-1e9;
- for(const m of game.moves({verbose:true})){
-  if(m.promotion&&m.promotion!=='q')continue;
-  let inside=0;for(const s of affected(m))inside+=d[s];
-  const score=inside-0.6*(total-inside)+0.5*Math.min(d[idx(m.from)],d[idx(m.to)]);
-  if(score>bs){bs=score;best=m;}
+ const l1=game.moves({verbose:true}).filter(m=>!m.promotion||m.promotion==='q');
+ for(const m1 of l1){
+  game.move({from:m1.from,to:m1.to,promotion:m1.promotion});
+  const s1=scoreSeq(before,snap(game),d,thr,soft);
+  if(s1>bs){bs=s1;best=[m1];}
+  if(!game.isGameOver()){
+   for(const m2 of game.moves({verbose:true})){
+    if(m2.promotion&&m2.promotion!=='q')continue;
+    game.move({from:m2.from,to:m2.to,promotion:m2.promotion});
+    const s2=scoreSeq(before,snap(game),d,thr,soft)-0.8;
+    game.undo();
+    if(s2>bs){bs=s2;best=[m1,m2];}
+   }
+  }
+  game.undo();
  }
- return [best,bs];
+ return [best,bs,before];
 }
 function buildPgn(game){
  let res='*';
@@ -128,7 +145,7 @@ function buildPgn(game){
 }
 function makeScanner(){
  const game=new Chess();
- let ref=null,prev=null,stable=0,peak=0,settled=0,cand=0,rej=0,rebase=0,last=0,frames=0;
+ let ref=null,prev=null,stable=0,peak=0,settled=0,cand=0,rej=0,rebase=0,last=0,frames=0,two=0,soft=new Set();
  const need=SETTLE();
  return {game,
   step(frac){
@@ -141,16 +158,22 @@ function makeScanner(){
     settled++;
     const d=diff(ref,cur);
     const n=d.filter(v=>v>thr).length;
+    const n2=d.filter(v=>ev(v,thr)>0.5).length;
     if(n>=10&&game.history().length===0){ref=cur;rebase++;}
-    else if(n>=2){
+    else if(n2>=2){
      cand++;
-     const [m,sc]=bestMove(game,d);
-     if(m&&sc>thr){game.move({from:m.from,to:m.to,promotion:'q'});ref=cur;$('out').value=buildPgn(game);}
-     else rej++;
+     const [seq,sc,before]=findMoves(game,d,thr,soft);
+     if(seq&&sc>=1.2){
+      for(const m of seq)game.move({from:m.from,to:m.to,promotion:m.promotion});
+      if(seq.length===2)two++;
+      const after=snap(game);soft=new Set();
+      for(let i=0;i<64;i++)if(before[i]!==after[i])soft.add(i);
+      ref=cur;$('out').value=buildPgn(game);
+     } else rej++;
     }
    }
    $('st').textContent=`Scanning ${Math.round(100*frac)}% - ${game.history().length} moves`;
-   $('dbg').textContent=`Debug: frames ${frames}, current change ${last.toFixed(1)}, peak ${peak.toFixed(1)}, settled ${settled}, candidates ${cand}, rejected ${rej}, re-baselined ${rebase}`;
+   $('dbg').textContent=`Debug: frames ${frames}, current change ${last.toFixed(1)}, peak ${peak.toFixed(1)}, settled ${settled}, candidates ${cand}, rejected ${rej}, double-move fixes ${two}, re-baselined ${rebase}`;
    return game.isGameOver();
   }};
 }
