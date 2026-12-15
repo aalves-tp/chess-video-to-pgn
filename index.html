@@ -24,8 +24,9 @@ label.c{display:flex;gap:8px;align-items:center}label.c input{width:auto}
 <p id="hint">2. Tap the board's top-left corner, then its bottom-right corner (must hug the 8x8 squares).</p>
 <canvas id="cv" width="10" height="10"></canvas>
 <video id="v" muted playsinline webkit-playsinline preload="auto"></video>
-<label>Sensitivity threshold: <b id="tv">4</b> (lower = more sensitive)<input type="range" id="thr" min="1" max="20" value="4"></label>
-<label>Scan speed<select id="speed"><option value="1">1x (most reliable)</option><option value="2" selected>2x</option><option value="4">4x</option></select></label>
+<label>Change threshold: <b id="tv">8</b> (higher = ignores more noise)<input type="range" id="thr" min="1" max="30" value="8"></label>
+<label>Shortest time a position stays on screen<select id="hold"><option value="0.1">0.1 s (very fast video)</option><option value="0.2" selected>0.2 s</option><option value="0.4">0.4 s</option><option value="0.6">0.6 s (slow, safest vs animations)</option></select></label>
+<label>Scan speed<select id="speed"><option value="1" selected>1x (most reliable)</option><option value="2">2x</option><option value="4">4x</option></select></label>
 <div id="dbgwrap">Analysed board (should show exactly the 8x8 squares):<br></div>
 <button id="go" disabled>3. Convert</button>
 <p id="st"></p>
@@ -37,7 +38,7 @@ import {Chess} from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
 const $=id=>document.getElementById(id);
 const vid=$('v'),cv=$('cv'),ctx=cv.getContext('2d');
 let corners=[],box=null;
-const THR=()=>+$('thr').value,STEP=0.2,SETTLE=3;
+const THR=()=>+$('thr').value,STEP=0.1,SETTLE=()=>Math.max(1,Math.round(+$('hold').value/STEP));
 $('thr').oninput=()=>{$('tv').textContent=$('thr').value;};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function seek(t){return new Promise(r=>{let done=false;const fin=()=>{if(done)return;done=true;vid.removeEventListener('seeked',fin);r()};vid.addEventListener('seeked',fin);setTimeout(fin,2500);vid.currentTime=t;});}
@@ -58,7 +59,7 @@ $('file').onchange=async e=>{
  await seek(Math.min(0.1,vid.duration/2));
  await sleep(200);
  corners=[];box=null;redraw();$('go').disabled=true;
- $('st').textContent='Video loaded. Tap the board corners.';
+ $('st').textContent='Video loaded ('+vid.duration.toFixed(1)+' s). Tap the board corners.';
 };
 cv.addEventListener('pointerdown',e=>{
  if(!vid.videoWidth)return;
@@ -128,6 +129,7 @@ function buildPgn(game){
 function makeScanner(){
  const game=new Chess();
  let ref=null,prev=null,stable=0,peak=0,settled=0,cand=0,rej=0,rebase=0,last=0,frames=0;
+ const need=SETTLE();
  return {game,
   step(frac){
    const cur=grab();frames++;
@@ -135,7 +137,7 @@ function makeScanner(){
    const thr=THR();
    const mx=Math.max(...diff(prev,cur));last=mx;peak=Math.max(peak,mx);
    prev=cur;stable=mx>thr?0:stable+1;
-   if(stable===SETTLE){
+   if(stable===need){
     settled++;
     const d=diff(ref,cur);
     const n=d.filter(v=>v>thr).length;
