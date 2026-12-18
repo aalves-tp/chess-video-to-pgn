@@ -1,812 +1,314 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Chess Video to PGN - Win95 Edition [v6.2-cachebust]</title>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#087f78">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chess PGN">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<title>Chess Video to PGN</title>
 <style>
-/* Windows 95 Classic System Styles */
-:root {
-  --w95-gray: #c0c0c0;
-  --w95-dark-gray: #808080;
-  --w95-black: #000000;
-  --w95-white: #ffffff;
-  --w95-navy: #000080;
-  --w95-cyan: #008080;
-  --w95-text: #000000;
-}
-
-* {
-  box-sizing: border-box;
-  touch-action: pan-y;
-}
-
-html, body {
-  touch-action: manipulation;
-  -webkit-text-size-adjust: none;
-  text-size-adjust: none;
-  overflow-x: hidden;
-}
-
-body {
-  background-color: var(--w95-cyan);
-  font-family: "MS Sans Serif", "Microsoft Sans Serif", Tahoma, Geneva, sans-serif;
-  font-size: 11px;
-  color: var(--w95-text);
-  margin: 0;
-  padding: 10px;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  min-height: 100vh;
-}
-
-.window {
-  background-color: var(--w95-gray);
-  border-top: 2px solid var(--w95-white);
-  border-left: 2px solid var(--w95-white);
-  border-right: 2px solid var(--w95-black);
-  border-bottom: 2px solid var(--w95-black);
-  box-shadow: 1px 1px 0 0 var(--w95-dark-gray) inset, -1px -1px 0 0 var(--w95-dark-gray);
-  width: 100%;
-  max-width: 680px;
-  padding: 2px;
-}
-
-.title-bar {
-  background: linear-gradient(90deg, var(--w95-navy), #1084d0);
-  padding: 3px 4px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--w95-white);
-  font-weight: bold;
-  font-size: 11px;
-  letter-spacing: 0.5px;
-}
-
-.title-bar-text {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.title-bar-controls {
-  display: flex;
-  gap: 2px;
-}
-
-.win-btn {
-  background-color: var(--w95-gray);
-  border-top: 1px solid var(--w95-white);
-  border-left: 1px solid var(--w95-white);
-  border-right: 1px solid var(--w95-black);
-  border-bottom: 1px solid var(--w95-black);
-  width: 16px;
-  height: 14px;
-  font-size: 9px;
-  line-height: 11px;
-  font-weight: bold;
-  padding: 0;
-  cursor: default;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.window-body {
-  padding: 10px;
-}
-
-fieldset {
-  border-top: 1px solid var(--w95-dark-gray);
-  border-left: 1px solid var(--w95-dark-gray);
-  border-right: 1px solid var(--w95-white);
-  border-bottom: 1px solid var(--w95-white);
-  padding: 8px 10px;
-  margin: 0 0 10px 0;
-}
-
-legend {
-  font-weight: bold;
-  padding: 0 4px;
-}
-
-.row {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.row > * {
-  flex: 1;
-}
-
-label {
-  display: block;
-  margin: 4px 0 2px 0;
-  font-weight: bold;
-}
-
-.sunken {
-  border-top: 2px solid var(--w95-dark-gray);
-  border-left: 2px solid var(--w95-dark-gray);
-  border-right: 2px solid var(--w95-white);
-  border-bottom: 2px solid var(--w95-white);
-  background-color: var(--w95-white);
-  color: var(--w95-black);
-  padding: 3px 4px;
-  font-family: inherit;
-  font-size: 16px; /* Prevents iOS auto-zoom on input focus */
-  width: 100%;
-}
-
-@media (min-width: 600px) {
-  .sunken {
-    font-size: 11px;
-  }
-}
-
-input[type="text"].sunken, select.sunken {
-  height: 24px;
-}
-
-button.raised {
-  background-color: var(--w95-gray);
-  border-top: 2px solid var(--w95-white);
-  border-left: 2px solid var(--w95-white);
-  border-right: 2px solid var(--w95-black);
-  border-bottom: 2px solid var(--w95-black);
-  box-shadow: 1px 1px 0 0 var(--w95-gray) inset;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: bold;
-  padding: 4px 12px;
-  min-height: 24px;
-  cursor: pointer;
-  outline: none;
-}
-
-button.raised:active:not(:disabled) {
-  border-top: 2px solid var(--w95-black);
-  border-left: 2px solid var(--w95-black);
-  border-right: 2px solid var(--w95-white);
-  border-bottom: 2px solid var(--w95-white);
-  padding: 5px 11px 3px 13px;
-}
-
-button.raised:disabled {
-  color: var(--w95-dark-gray);
-  text-shadow: 1px 1px var(--w95-white);
-  cursor: default;
-}
-
-.action-btn {
-  width: 100%;
-  font-size: 12px;
-  padding: 6px;
-  margin-top: 4px;
-}
-
-canvas#cv {
-  width: 100%;
-  max-height: 380px;
-  object-fit: contain;
-  background-color: #000;
-  display: block;
-  touch-action: none;
-  border-top: 2px solid var(--w95-dark-gray);
-  border-left: 2px solid var(--w95-dark-gray);
-  border-right: 2px solid var(--w95-white);
-  border-bottom: 2px solid var(--w95-white);
-}
-
-#dbgwrap canvas {
-  width: 100px;
-  height: 100px;
-  display: inline-block;
-  vertical-align: middle;
-  border: 1px solid var(--w95-dark-gray);
-  margin-top: 4px;
-}
-
-textarea.sunken {
-  height: 140px;
-  font-family: "Courier New", Courier, monospace;
-  font-size: 16px;
-  resize: vertical;
-}
-
-@media (min-width: 600px) {
-  textarea.sunken {
-    font-size: 12px;
-  }
-}
-
-.status-bar {
-  border-top: 1px solid var(--w95-dark-gray);
-  border-left: 1px solid var(--w95-dark-gray);
-  border-right: 1px solid var(--w95-white);
-  border-bottom: 1px solid var(--w95-white);
-  padding: 3px 6px;
-  background-color: var(--w95-gray);
-  font-size: 11px;
-  margin-top: 8px;
-  min-height: 22px;
-  display: flex;
-  align-items: center;
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: normal;
-  cursor: pointer;
-  margin: 4px 0;
-}
-
-#v {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 2px;
-  height: 2px;
-  opacity: 0.01;
-  pointer-events: none;
-}
-</style>
-</head>
-<body>
-
-<div class="window">
-  <div class="title-bar">
-    <div class="title-bar-text">
-      <span>&#9812;</span>
-      <span>Chess Video to PGN - Win95 Edition [v6.2]</span>
-    </div>
-    <div class="title-bar-controls">
-      <button class="win-btn" type="button">_</button>
-      <button class="win-btn" type="button">&#9633;</button>
-      <button class="win-btn" type="button">&#10005;</button>
-    </div>
-  </div>
-
-  <div class="window-body">
-    <!-- Match Info -->
-    <fieldset>
-      <legend>Game Information</legend>
-      <div class="row">
-        <div>
-          <label for="white">White Player:</label>
-          <input id="white" class="sunken" type="text" value="Player 1">
-        </div>
-        <div>
-          <label for="black">Black Player:</label>
-          <input id="black" class="sunken" type="text" value="Player 2">
-        </div>
-      </div>
-      <div class="row">
-        <div>
-          <label for="event">Event:</label>
-          <input id="event" class="sunken" type="text" value="Online Match">
-        </div>
-        <div style="display:flex; align-items:flex-end;">
-          <label class="checkbox-label">
-            <input type="checkbox" id="flip"> Black plays from bottom
-          </label>
-        </div>
-      </div>
-    </fieldset>
-
-    <!-- Step 1: File selection -->
-    <fieldset>
-      <legend>1. Video Source</legend>
-      <input id="file" class="sunken" type="file" accept="video/*" style="padding:2px;">
-    </fieldset>
-
-    <!-- Step 2: Board Alignment & Video Preview -->
-    <fieldset>
-      <legend>2. Board Viewport (Auto 100% Full Bounds)</legend>
-      <canvas id="cv" width="10" height="10"></canvas>
-      <div style="display:flex; gap:6px; margin-top:6px;">
-        <button id="btnFull" class="raised" type="button" style="flex:1;">Snap to 100% Video Bounds</button>
-        <button id="detect" class="raised" type="button" style="flex:1;" disabled>Auto-Detect Chessboard</button>
-      </div>
-      <p style="margin:4px 0 0 0; color:var(--w95-dark-gray); font-size:10px;">
-        * For square video recordings, 100% bounds covers the entire board automatically.
-      </p>
-    </fieldset>
-
-    <!-- Settings -->
-    <fieldset>
-      <legend>Engine Parameters</legend>
-      <div class="row">
-        <div>
-          <label>Noise Threshold: <span id="tv">15</span></label>
-          <input type="range" id="thr" min="1" max="40" value="15" style="width:100%;">
-        </div>
-        <div>
-          <label>Min Settle Time:</label>
-          <select id="hold" class="sunken">
-            <option value="0.1" selected>0.1 s (Fast animations / Blitz)</option>
-            <option value="0.2">0.2 s (Normal)</option>
-            <option value="0.4">0.4 s (Slow)</option>
-          </select>
-        </div>
-        <div>
-          <label>Scan Speed:</label>
-          <select id="speed" class="sunken">
-            <option value="1" selected>1x (Recommended)</option>
-            <option value="2">2x</option>
-            <option value="4">4x</option>
-          </select>
-        </div>
-      </div>
-      <div id="dbgwrap">
-        <span>Active Board ROI:</span><br>
-      </div>
-    </fieldset>
-
-    <!-- Step 3: Run -->
-    <button id="go" class="raised action-btn" disabled>3. Convert Video to PGN</button>
-
-    <div class="status-bar" id="st">Ready. Select a recording to begin.</div>
-    <div id="dbg" style="font-size:10px; color:#444; margin-top:3px; font-family:monospace;"></div>
-
-    <!-- PGN Output -->
-    <fieldset style="margin-top:10px;">
-      <legend>Generated PGN Output</legend>
-      <textarea id="out" class="sunken" placeholder="PGN notation will be generated here..."></textarea>
-      <div class="row" style="margin-top:6px; margin-bottom:0;">
-        <button id="dl" class="raised">Save PGN...</button>
-        <button id="cp" class="raised">Copy</button>
-        <button id="sh" class="raised">Share...</button>
-      </div>
-    </fieldset>
-  </div>
-</div>
-
+body{font-family:system-ui,sans-serif;margin:0;padding:12px;max-width:720px;margin:auto;background:#fafafa;color:#222}
+input,button,textarea,select{font-size:16px;padding:10px;margin:4px 0;width:100%;box-sizing:border-box}
+button{background:#2d6cdf;color:#fff;border:0;border-radius:8px}
+button:disabled{background:#999}
+canvas{width:100%;border:1px solid #ccc;touch-action:manipulation}
+#cv{touch-action:none;-webkit-user-select:none;user-select:none}
+#loupe{position:fixed;display:none;width:140px;height:140px;border:3px solid #2d6cdf;border-radius:50%;pointer-events:none;z-index:10;background:#000}
+#dbgwrap canvas{width:140px;height:140px}
+textarea{height:200px;font-family:monospace}
+label{display:block;margin:6px 0}
+label.c{display:flex;gap:8px;align-items:center}label.c input{width:auto}
+#v{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none}
+.row{display:flex;gap:8px}
+</style></head><body>
+<h2>Chess video &rarr; PGN</h2>
+<p>Runs entirely in your browser. Nothing is uploaded.</p>
+<div class="row"><input id="white" placeholder="White player"><input id="black" placeholder="Black player"></div>
+<input id="event" placeholder="Event" value="Online game">
+<label class="c"><input type="checkbox" id="flip"> Black is at the bottom of the screen</label>
+<label>1. Choose the screen recording<input id="file" type="file" accept="video/*"></label>
+<p id="hint">2. The board is detected automatically. If the red grid is off, drag a corner (a magnifier shows under your finger), or tap the board's top-left and then bottom-right corner again.</p>
+<canvas id="cv" width="10" height="10"></canvas>
+<canvas id="loupe" width="140" height="140"></canvas>
+<button id="detect" disabled>Detect board again</button>
 <video id="v" muted playsinline webkit-playsinline preload="auto"></video>
-
+<label>Change threshold: <b id="tv">8</b> (higher = ignores more noise)<input type="range" id="thr" min="1" max="30" value="8"></label>
+<label>Shortest time a position stays on screen<select id="hold"><option value="0.1">0.1 s (very fast video)</option><option value="0.2" selected>0.2 s</option><option value="0.4">0.4 s</option><option value="0.6">0.6 s (slow, safest vs animations)</option></select></label>
+<label>Scan speed<select id="speed"><option value="1" selected>1x (most reliable)</option><option value="2">2x</option><option value="4">4x</option></select></label>
+<div id="dbgwrap">Analysed board (should show exactly the 8x8 squares):<br></div>
+<button id="go" disabled>3. Convert</button>
+<p id="st"></p>
+<p id="dbg" style="font-size:13px;color:#555"></p>
+<textarea id="out" placeholder="PGN appears here (editable)"></textarea>
+<div class="row"><button id="dl">Download</button><button id="cp">Copy</button><button id="sh">Share</button></div>
 <script type="module">
 import {Chess} from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
-
-const $ = id => document.getElementById(id);
-const vid = $('v'), cv = $('cv'), ctx = cv.getContext('2d');
-const frame = document.createElement('canvas'), fctx = frame.getContext('2d', {willReadFrequently: true});
-let corners = [], box = null;
-
-const THR = () => +$('thr').value;
-const STEP = 0.1;
-const SETTLE = () => Math.max(1, Math.round(+$('hold').value / STEP));
-
-$('thr').oninput = () => { $('tv').textContent = $('thr').value; };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-// Disable gesture zoom and multi-touch pinch
-document.addEventListener('gesturestart', e => e.preventDefault(), {passive: false});
-document.addEventListener('gesturechange', e => e.preventDefault(), {passive: false});
-document.addEventListener('gestureend', e => e.preventDefault(), {passive: false});
-
-// Prevent double-tap zoom on iOS Safari
-let lastTouchEnd = 0;
-document.addEventListener('touchend', e => {
-  const now = Date.now();
-  if (now - lastTouchEnd <= 300) {
-    e.preventDefault();
-  }
-  lastTouchEnd = now;
-}, {passive: false});
-
-function seek(t) {
-  return new Promise(r => {
-    let done = false;
-    const fin = () => {
-      if (done) return;
-      done = true;
-      vid.removeEventListener('seeked', fin);
-      r();
-    };
-    vid.addEventListener('seeked', fin);
-    setTimeout(fin, 2500);
-    vid.currentTime = t;
-  });
+const $=id=>document.getElementById(id);
+const vid=$('v'),cv=$('cv'),ctx=cv.getContext('2d');
+const frame=document.createElement('canvas'),fctx=frame.getContext('2d',{willReadFrequently:true});
+let corners=[],box=null;
+const THR=()=>+$('thr').value,STEP=0.1,SETTLE=()=>Math.max(1,Math.round(+$('hold').value/STEP));
+$('thr').oninput=()=>{$('tv').textContent=$('thr').value;};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function seek(t){return new Promise(r=>{let done=false;const fin=()=>{if(done)return;done=true;vid.removeEventListener('seeked',fin);r()};vid.addEventListener('seeked',fin);setTimeout(fin,2500);vid.currentTime=t;});}
+function redraw(){
+ if(!frame.width)return;
+ ctx.drawImage(frame,0,0,cv.width,cv.height);
+ const rc=cv.getBoundingClientRect(),k=cv.width/(rc.width||cv.width);
+ if(box){ctx.strokeStyle='red';ctx.lineWidth=Math.max(2,2*k);ctx.strokeRect(box.x,box.y,box.s,box.s);
+  ctx.lineWidth=Math.max(1,k);
+  for(let i=1;i<8;i++){ctx.beginPath();ctx.moveTo(box.x+i*box.s/8,box.y);ctx.lineTo(box.x+i*box.s/8,box.y+box.s);ctx.moveTo(box.x,box.y+i*box.s/8);ctx.lineTo(box.x+box.s,box.y+i*box.s/8);ctx.stroke();}
+  ctx.fillStyle='rgba(255,0,0,0.7)';
+  for(const c of cornersOf(box)){ctx.beginPath();ctx.arc(c[0],c[1],9*k,0,7);ctx.fill();}
+ }
+ if(corners.length===1&&!box){ctx.fillStyle='red';ctx.beginPath();ctx.arc(corners[0].x,corners[0].y,8*k,0,7);ctx.fill();}
 }
-
-function redraw() {
-  if (!frame.width) return;
-  ctx.drawImage(frame, 0, 0, cv.width, cv.height);
-  const rc = cv.getBoundingClientRect(), k = cv.width / (rc.width || cv.width);
-  if (box) {
-    ctx.strokeStyle = '#ff0000';
-    ctx.lineWidth = Math.max(2, 2 * k);
-    ctx.strokeRect(box.x, box.y, box.s, box.s);
-    ctx.lineWidth = Math.max(1, k);
-    for (let i = 1; i < 8; i++) {
-      ctx.beginPath();
-      ctx.moveTo(box.x + i * box.s / 8, box.y);
-      ctx.lineTo(box.x + i * box.s / 8, box.y + box.s);
-      ctx.moveTo(box.x, box.y + i * box.s / 8);
-      ctx.lineTo(box.x + box.s, box.y + i * box.s / 8);
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(255,0,0,0.85)';
-    for (const c of cornersOf(box)) {
-      ctx.beginPath();
-      ctx.arc(c[0], c[1], 8 * k, 0, 7);
-      ctx.fill();
-    }
+function cornersOf(b){return [[b.x,b.y],[b.x+b.s,b.y],[b.x,b.y+b.s],[b.x+b.s,b.y+b.s]];}
+function detectBoard(){
+ const W=frame.width,H=frame.height;
+ const sc=Math.min(1,540/W);
+ const w=Math.max(1,Math.round(W*sc)),h=Math.max(1,Math.round(H*sc));
+ const t=document.createElement('canvas');t.width=w;t.height=h;
+ const tc=t.getContext('2d',{willReadFrequently:true});tc.drawImage(frame,0,0,w,h);
+ const px=tc.getImageData(0,0,w,h).data;
+ const I=new Float64Array((w+1)*(h+1));
+ for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){const o=(y*w+x)*4;row+=0.299*px[o]+0.587*px[o+1]+0.114*px[o+2];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+row;}}
+ const rect=(x0,y0,x1,y1)=>{
+  x0=Math.max(0,Math.min(w-1,Math.round(x0)));y0=Math.max(0,Math.min(h-1,Math.round(y0)));
+  x1=Math.max(x0+1,Math.min(w,Math.round(x1)));y1=Math.max(y0+1,Math.min(h,Math.round(y1)));
+  return (I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0));
+ };
+ const m=new Float64Array(64);
+ const score=(x,y,s)=>{
+  const c=s/8;let sum=0;
+  for(let r=0;r<8;r++)for(let q=0;q<8;q++){const v=rect(x+(q+0.72)*c,y+(r+0.12)*c,x+(q+0.88)*c,y+(r+0.28)*c);m[r*8+q]=v;sum+=v;}
+  const mu=sum/64;let num=0,den=0;
+  for(let r=0;r<8;r++)for(let q=0;q<8;q++){const d=m[r*8+q]-mu;num+=((r+q)%2?-1:1)*d;den+=d*d;}
+  return den<1?0:Math.abs(num)/(Math.sqrt(den)*8);
+ };
+ const cands=[];
+ const sMin=Math.max(64,Math.round(0.35*Math.min(w,h))),sMax=Math.min(w,h);
+ for(let s=sMin;s<=sMax;s+=8)for(let y=0;y+s<=h;y+=8)for(let x=0;x+s<=w;x+=8){const v=score(x,y,s);if(v>0.4)cands.push([v,x,y,s]);}
+ cands.sort((a,b)=>b[0]-a[0]);
+ const picks=[];
+ for(const c of cands){
+  if(picks.length>=6)break;
+  if(picks.every(p=>Math.abs(p[1]-c[1])>12||Math.abs(p[2]-c[2])>12||Math.abs(p[3]-c[3])>12))picks.push(c);
+ }
+ let best=null;
+ for(const c of picks){
+  for(let ds=-10;ds<=10;ds++)for(let dy=-10;dy<=10;dy++)for(let dx=-10;dx<=10;dx++){
+   const s=c[3]+ds,x=c[1]+dx,y=c[2]+dy;
+   if(s<40||x<0||y<0||x+s>w||y+s>h)continue;
+   const v=score(x,y,s);
+   if(!best||v>best.v)best={v,x,y,s};
   }
+ }
+ if(!best)return null;
+ return {x:best.x/sc,y:best.y/sc,s:best.s/sc,conf:best.v};
 }
-
-function cornersOf(b) {
-  return [
-    [b.x, b.y],
-    [b.x + b.s, b.y],
-    [b.x, b.y + b.s],
-    [b.x + b.s, b.y + b.s]
-  ];
+async function autoDetect(){
+ $('st').textContent='Detecting board...';
+ await sleep(30);
+ let r=null;
+ try{r=detectBoard();}catch(e){r=null;}
+ if(r&&r.conf>=0.55){
+  box={x:r.x,y:r.y,s:r.s};corners=[];
+  $('go').disabled=false;redraw();grab();
+  $('st').textContent='Board detected (confidence '+Math.round(r.conf*100)+'%). Drag a corner to fine-tune if the grid is off.';
+ }else{
+  box=null;corners=[];$('go').disabled=true;redraw();
+  $('st').textContent='Could not detect the board automatically. Tap the top-left and then the bottom-right corner (a magnifier will help).';
+ }
 }
-
-function setFullVideoBounds() {
-  if (!frame.width) return;
-  const s = Math.min(frame.width, frame.height);
-  const x = Math.round((frame.width - s) / 2);
-  const y = Math.round((frame.height - s) / 2);
-  box = {x, y, s};
-  corners = [];
-  $('go').disabled = false;
-  redraw();
-  grab();
-  $('st').textContent = `Viewport set to 100% video bounds (${s}x${s}px).`;
-}
-$('btnFull').onclick = setFullVideoBounds;
-
-function detectBoard() {
-  const W = frame.width, H = frame.height;
-  const sc = Math.min(1, 540 / W);
-  const w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc));
-  const t = document.createElement('canvas'); t.width = w; t.height = h;
-  const tc = t.getContext('2d', {willReadFrequently: true}); tc.drawImage(frame, 0, 0, w, h);
-  const px = tc.getImageData(0, 0, w, h).data;
-  const I = new Float64Array((w + 1) * (h + 1));
-  for (let y = 0; y < h; y++) {
-    let row = 0;
-    for (let x = 0; x < w; x++) {
-      const o = (y * w + x) * 4;
-      row += 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2];
-      I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + row;
-    }
-  }
-  const rect = (x0, y0, x1, y1) => {
-    x0 = Math.max(0, Math.min(w - 1, Math.round(x0))); y0 = Math.max(0, Math.min(h - 1, Math.round(y0)));
-    x1 = Math.max(x0 + 1, Math.min(w, Math.round(x1))); y1 = Math.max(y0 + 1, Math.min(h, Math.round(y1)));
-    return (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0));
-  };
-  const m = new Float64Array(64);
-  const score = (x, y, s) => {
-    const c = s / 8; let sum = 0;
-    for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) {
-      const v = rect(x + (q + 0.72) * c, y + (r + 0.12) * c, x + (q + 0.88) * c, y + (r + 0.28) * c);
-      m[r * 8 + q] = v; sum += v;
-    }
-    const mu = sum / 64; let num = 0, den = 0;
-    for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) {
-      const d = m[r * 8 + q] - mu; num += ((r + q) % 2 ? -1 : 1) * d; den += d * d;
-    }
-    return den < 1 ? 0 : Math.abs(num) / (Math.sqrt(den) * 8);
-  };
-  const cands = [];
-  const sMin = Math.max(64, Math.round(0.35 * Math.min(w, h))), sMax = Math.min(w, h);
-  for (let s = sMin; s <= sMax; s += 8) for (let y = 0; y + s <= h; y += 8) for (let x = 0; x + s <= w; x += 8) {
-    const v = score(x, y, s); if (v > 0.4) cands.push([v, x, y, s]);
-  }
-  cands.sort((a, b) => b[0] - a[0]);
-  const picks = [];
-  for (const c of cands) {
-    if (picks.length >= 6) break;
-    if (picks.every(p => Math.abs(p[1] - c[1]) > 12 || Math.abs(p[2] - c[2]) > 12 || Math.abs(p[3] - c[3]) > 12)) picks.push(c);
-  }
-  let best = null;
-  for (const c of picks) {
-    for (let ds = -10; ds <= 10; ds++) for (let dy = -10; dy <= 10; dy++) for (let dx = -10; dx <= 10; dx++) {
-      const s = c[3] + ds, x = c[1] + dx, y = c[2] + dy;
-      if (s < 40 || x < 0 || y < 0 || x + s > w || y + s > h) continue;
-      const v = score(x, y, s);
-      if (!best || v > best.v) best = {v, x, y, s};
-    }
-  }
-  if (!best) return null;
-  return {x: best.x / sc, y: best.y / sc, s: best.s / sc, conf: best.v};
-}
-
-async function autoDetect() {
-  if (frame.width && Math.abs(frame.width - frame.height) <= frame.width * 0.04) {
-    setFullVideoBounds();
-    return;
-  }
-  $('st').textContent = 'Detecting board...';
-  await sleep(30);
-  let r = null;
-  try { r = detectBoard(); } catch (e) { r = null; }
-  if (r && r.conf >= 0.55) {
-    box = {x: r.x, y: r.y, s: r.s}; corners = [];
-    $('go').disabled = false; redraw(); grab();
-    $('st').textContent = `Board detected (${Math.round(r.conf * 100)}% confidence).`;
-  } else {
-    setFullVideoBounds();
-  }
-}
-$('detect').onclick = () => { if (frame.width) autoDetect(); };
-
-$('file').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  $('st').textContent = 'Loading video stream...';
-  vid.onerror = () => { $('st').textContent = 'Error: Cannot decode media file. Please try MP4 format.'; };
-  vid.src = URL.createObjectURL(f); vid.load();
-  await new Promise(r => vid.onloadedmetadata = r);
-  cv.width = vid.videoWidth; cv.height = vid.videoHeight;
-  try { await vid.play(); } catch (_) {}
-  vid.pause();
-  await seek(Math.min(0.1, vid.duration / 2));
-  await sleep(200);
-  frame.width = vid.videoWidth; frame.height = vid.videoHeight;
-  fctx.drawImage(vid, 0, 0);
-  corners = []; box = null; redraw(); $('go').disabled = true; $('detect').disabled = false;
-  await autoDetect();
+$('detect').onclick=()=>{if(frame.width)autoDetect();};
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ $('st').textContent='Loading video...';
+ vid.onerror=()=>{$('st').textContent='This browser cannot decode this video. Try an MP4 (H.264) file.';};
+ vid.src=URL.createObjectURL(f);vid.load();
+ await new Promise(r=>vid.onloadedmetadata=r);
+ cv.width=vid.videoWidth;cv.height=vid.videoHeight;
+ try{await vid.play();}catch(_){}
+ vid.pause();
+ await seek(Math.min(0.1,vid.duration/2));
+ await sleep(200);
+ frame.width=vid.videoWidth;frame.height=vid.videoHeight;
+ fctx.drawImage(vid,0,0);
+ corners=[];box=null;redraw();$('go').disabled=true;$('detect').disabled=false;
+ await autoDetect();
 };
-
-let mode = null, dragCorner = -1, dragOrigin = null, lastP = null;
-
-function toCanvas(e) {
-  const r = cv.getBoundingClientRect();
-  return {x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height, k: cv.width / r.width};
+const loupe=$('loupe'),lctx=loupe.getContext('2d');
+let mode=null,dragCorner=-1,dragOrigin=null,lastP=null;
+function toCanvas(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height,k:cv.width/r.width};}
+function showLoupe(e,p){
+ const side=44*p.k,sx=p.x-side/2,sy=p.y-side/2,k=140/side;
+ lctx.fillStyle='#000';lctx.fillRect(0,0,140,140);
+ lctx.drawImage(frame,sx,sy,side,side,0,0,140,140);
+ if(box){lctx.strokeStyle='red';lctx.lineWidth=1.5;lctx.strokeRect((box.x-sx)*k,(box.y-sy)*k,box.s*k,box.s*k);}
+ lctx.strokeStyle='#0f0';lctx.lineWidth=1;
+ lctx.beginPath();lctx.moveTo(70,52);lctx.lineTo(70,88);lctx.moveTo(52,70);lctx.lineTo(88,70);lctx.stroke();
+ loupe.style.display='block';
+ loupe.style.left=Math.min(innerWidth-146,Math.max(0,e.clientX-70))+'px';
+ let top=e.clientY-190;if(top<0)top=e.clientY+50;
+ loupe.style.top=top+'px';
 }
-
-function applyDrag(p) {
-  const o = dragOrigin;
-  let s = (Math.abs(p.x - o[0]) + Math.abs(p.y - o[1])) / 2; if (s < 20) s = 20;
-  box = {x: p.x >= o[0] ? o[0] : o[0] - s, y: p.y >= o[1] ? o[1] : o[1] - s, s};
+function applyDrag(p){
+ const o=dragOrigin;
+ let s=(Math.abs(p.x-o[0])+Math.abs(p.y-o[1]))/2;if(s<20)s=20;
+ box={x:p.x>=o[0]?o[0]:o[0]-s,y:p.y>=o[1]?o[1]:o[1]-s,s};
 }
-
-cv.addEventListener('pointerdown', e => {
-  if (!frame.width) return;
-  e.preventDefault(); cv.setPointerCapture(e.pointerId);
-  const p = toCanvas(e);
-  dragCorner = -1;
-  if (box) {
-    const cs = cornersOf(box); let bd = 36 * p.k;
-    cs.forEach((c, i) => {
-      const d = Math.hypot(c[0] - p.x, c[1] - p.y);
-      if (d < bd) { bd = d; dragCorner = i; }
-    });
-    if (dragCorner >= 0) dragOrigin = cs[3 - dragCorner];
-  }
-  mode = dragCorner >= 0 ? 'drag' : 'place';
-  if (mode === 'place' && corners.length >= 2) corners = [];
-  lastP = p;
-  if (mode === 'drag') applyDrag(p);
-  redraw();
+cv.addEventListener('pointerdown',e=>{
+ if(!frame.width)return;
+ e.preventDefault();cv.setPointerCapture(e.pointerId);
+ const p=toCanvas(e);
+ dragCorner=-1;
+ if(box){const cs=cornersOf(box);let bd=36*p.k;cs.forEach((c,i)=>{const d=Math.hypot(c[0]-p.x,c[1]-p.y);if(d<bd){bd=d;dragCorner=i;}});if(dragCorner>=0)dragOrigin=cs[3-dragCorner];}
+ mode=dragCorner>=0?'drag':'place';
+ if(mode==='place'&&corners.length>=2)corners=[];
+ lastP=p;
+ if(mode==='drag')applyDrag(p);
+ redraw();showLoupe(e,p);
 });
-
-cv.addEventListener('pointermove', e => {
-  if (!mode) return;
-  const p = toCanvas(e); lastP = p;
-  if (mode === 'drag') applyDrag(p);
-  redraw();
+cv.addEventListener('pointermove',e=>{
+ if(!mode)return;
+ const p=toCanvas(e);lastP=p;
+ if(mode==='drag')applyDrag(p);
+ redraw();showLoupe(e,p);
 });
-
-function endPtr() {
-  if (!mode) return;
-  if (mode === 'place') {
-    corners.push(lastP); box = null;
-    if (corners.length === 2) {
-      const [a, b] = corners;
-      const s = Math.min(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-      if (s > 40) box = {x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), s};
-    }
+function endPtr(){
+ if(!mode)return;
+ loupe.style.display='none';
+ if(mode==='place'){
+  corners.push(lastP);box=null;
+  if(corners.length===2){
+   const [a,b]=corners;
+   const s=Math.min(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+   if(s>40)box={x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),s};
   }
-  mode = null; redraw();
-  $('go').disabled = !box;
-  if (box) grab();
+ }
+ mode=null;redraw();
+ $('go').disabled=!box;
+ if(box)grab();
 }
-
-cv.addEventListener('pointerup', endPtr);
-cv.addEventListener('pointercancel', endPtr);
-
-const off = document.createElement('canvas'); off.width = off.height = 256;
+cv.addEventListener('pointerup',endPtr);
+cv.addEventListener('pointercancel',endPtr);
+const off=document.createElement('canvas');off.width=off.height=256;
 $('dbgwrap').appendChild(off);
-const octx = off.getContext('2d', {willReadFrequently: true});
-
-function grab() {
-  octx.drawImage(vid, box.x, box.y, box.s, box.s, 0, 0, 256, 256);
-  const d = octx.getImageData(0, 0, 256, 256).data;
-  const sq = [];
-  for (let i = 0; i < 64; i++) sq.push(new Float32Array(484));
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-    const flip = $('flip').checked;
-    const file = flip ? 7 - c : c, rank = flip ? r : 7 - r;
-    const a = sq[rank * 8 + file]; let k = 0;
-    for (let y = 0; y < 22; y++) for (let x = 0; x < 22; x++) {
-      const o = ((r * 32 + 5 + y) * 256 + c * 32 + 5 + x) * 4;
-      a[k++] = 0.299 * d[o] + 0.587 * d[o + 1] + 0.114 * d[o + 2];
-    }
+const octx=off.getContext('2d',{willReadFrequently:true});
+function grab(){
+ octx.drawImage(vid,box.x,box.y,box.s,box.s,0,0,256,256);
+ const d=octx.getImageData(0,0,256,256).data;
+ const sq=[];
+ for(let i=0;i<64;i++)sq.push(new Float32Array(484));
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const flip=$('flip').checked;
+  const file=flip?7-c:c,rank=flip?r:7-r;
+  const a=sq[rank*8+file];let k=0;
+  for(let y=0;y<22;y++)for(let x=0;x<22;x++){
+   const o=((r*32+5+y)*256+c*32+5+x)*4;
+   a[k++]=0.299*d[o]+0.587*d[o+1]+0.114*d[o+2];
   }
-  return sq;
+ }
+ return sq;
 }
-
-function diff(a, b) {
-  return a.map((s, i) => {
-    let t = 0;
-    for (let k = 0; k < 484; k++) t += Math.abs(s[k] - b[i][k]);
-    return t / 484;
+function diff(a,b){
+ return a.map((s,i)=>{let t=0;for(let k=0;k<484;k++)t+=Math.abs(s[k]-b[i][k]);return t/484;});
+}
+const idx=s=>(parseInt(s[1])-1)*8+s.charCodeAt(0)-97;
+function affected(m){
+ const s=new Set([idx(m.from),idx(m.to)]);
+ const rank=parseInt(m.from[1]);
+ if(m.flags.includes('k')){s.add(idx('h'+rank));s.add(idx('f'+rank));}
+ if(m.flags.includes('q')){s.add(idx('a'+rank));s.add(idx('d'+rank));}
+ if(m.flags.includes('e'))s.add(idx(m.to[0]+m.from[1]));
+ return s;
+}
+function bestMove(game,d){
+ const total=d.reduce((a,b)=>a+b,0);
+ let best=null,bs=-1e9;
+ for(const m of game.moves({verbose:true})){
+  if(m.promotion&&m.promotion!=='q')continue;
+  let inside=0;for(const s of affected(m))inside+=d[s];
+  const score=inside-0.6*(total-inside)+0.5*Math.min(d[idx(m.from)],d[idx(m.to)]);
+  if(score>bs){bs=score;best=m;}
+ }
+ return [best,bs];
+}
+function buildPgn(game){
+ let res='*';
+ if(game.isCheckmate())res=game.turn()==='w'?'0-1':'1-0';else if(game.isDraw())res='1/2-1/2';
+ const d=new Date(),pad=n=>String(n).padStart(2,'0');
+ const h=[['Event',$('event').value||'?'],['Site','?'],['Date',`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`],['Round','?'],['White',$('white').value||'?'],['Black',$('black').value||'?'],['Result',res]];
+ let t=h.map(([k,v])=>`[${k} "${v.replace(/"/g,"'")}"]`).join('\n')+'\n\n';
+ game.history().forEach((m,i)=>{t+=(i%2?'':`${i/2+1}. `)+m+' ';});
+ return t+res+'\n';
+}
+function makeScanner(){
+ const game=new Chess();
+ let ref=null,prev=null,stable=0,peak=0,settled=0,cand=0,rej=0,rebase=0,last=0,frames=0;
+ const need=SETTLE();
+ return {game,
+  step(frac){
+   const cur=grab();frames++;
+   if(!ref){ref=cur;prev=cur;return false;}
+   const thr=THR();
+   const mx=Math.max(...diff(prev,cur));last=mx;peak=Math.max(peak,mx);
+   prev=cur;stable=mx>thr?0:stable+1;
+   if(stable===need){
+    settled++;
+    const d=diff(ref,cur);
+    const n=d.filter(v=>v>thr).length;
+    if(n>=10&&game.history().length===0){ref=cur;rebase++;}
+    else if(n>=2){
+     cand++;
+     const [m,sc]=bestMove(game,d);
+     if(m&&sc>thr){game.move({from:m.from,to:m.to,promotion:'q'});ref=cur;$('out').value=buildPgn(game);}
+     else rej++;
+    }
+   }
+   $('st').textContent=`Scanning ${Math.round(100*frac)}% - ${game.history().length} moves`;
+   $('dbg').textContent=`Debug: frames ${frames}, current change ${last.toFixed(1)}, peak ${peak.toFixed(1)}, settled ${settled}, candidates ${cand}, rejected ${rej}, re-baselined ${rebase}`;
+   return game.isGameOver();
+  }};
+}
+$('go').onclick=async()=>{
+ $('go').disabled=true;
+ const sc=makeScanner();
+ const dur=vid.duration;
+ await seek(0.05);await sleep(150);
+ if('requestVideoFrameCallback' in vid){
+  vid.playbackRate=+$('speed').value;
+  await new Promise(async res=>{
+   let fin=false,lastT=-1;
+   const end=()=>{if(fin)return;fin=true;vid.pause();res();};
+   vid.onended=end;
+   const cb=(now,meta)=>{
+    if(fin)return;
+    if(lastT<0||meta.mediaTime-lastT>=STEP){lastT=meta.mediaTime;if(sc.step(meta.mediaTime/dur)){end();return;}}
+    vid.requestVideoFrameCallback(cb);
+   };
+   vid.requestVideoFrameCallback(cb);
+   try{await vid.play();}catch(e){$('st').textContent='Playback was blocked by the browser. Tap Convert again.';end();}
   });
-}
-
-const idx = s => (parseInt(s[1]) - 1) * 8 + s.charCodeAt(0) - 97;
-
-function affected(m) {
-  const s = new Set([idx(m.from), idx(m.to)]);
-  const rank = parseInt(m.from[1]);
-  if (m.flags.includes('k')) { s.add(idx('h' + rank)); s.add(idx('f' + rank)); }
-  if (m.flags.includes('q')) { s.add(idx('a' + rank)); s.add(idx('d' + rank)); }
-  if (m.flags.includes('e')) s.add(idx(m.to[0] + m.from[1]));
-  return s;
-}
-
-function bestMove(game, d) {
-  let best = null, bs = -1e9;
-  for (const m of game.moves({verbose: true})) {
-    if (m.promotion && m.promotion !== 'q') continue;
-    const f = idx(m.from), t = idx(m.to);
-    let score = 0;
-    
-    if (m.flags.includes('k') || m.flags.includes('q')) {
-      const rank = parseInt(m.from[1]);
-      const rf = m.flags.includes('k') ? idx('h' + rank) : idx('a' + rank);
-      const rt = m.flags.includes('k') ? idx('f' + rank) : idx('d' + rank);
-      const minCore = Math.min(d[f], d[t], d[rf], d[rt]);
-      const sumCore = d[f] + d[t] + d[rf] + d[rt];
-      score = minCore * 2.0 + sumCore * 0.5;
-    } else if (m.flags.includes('e')) {
-      const cap = idx(m.to[0] + m.from[1]);
-      const minCore = Math.min(d[f], d[t], d[cap]);
-      score = minCore * 2.0 + (d[f] + d[t] + d[cap]) * 0.5;
-    } else {
-      const minCore = Math.min(d[f], d[t]);
-      const sumCore = d[f] + d[t];
-      score = minCore * 2.0 + sumCore * 0.5;
-    }
-
-    if (score > bs) {
-      bs = score;
-      best = m;
-    }
+  vid.playbackRate=1;
+ } else {
+  for(let t=0;t<dur;t+=STEP){
+   await seek(t);await sleep(40);
+   if(sc.step(t/dur))break;
   }
-  return [best, bs];
-}
-
-function buildPgn(game) {
-  let res = '*';
-  if (game.isCheckmate()) res = game.turn() === 'w' ? '0-1' : '1-0';
-  else if (game.isDraw()) res = '1/2-1/2';
-  const d = new Date(), pad = n => String(n).padStart(2, '0');
-  const h = [
-    ['Event', $('event').value || '?'],
-    ['Site', 'Local Device'],
-    ['Date', `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`],
-    ['Round', '1'],
-    ['White', $('white').value || '?'],
-    ['Black', $('black').value || '?'],
-    ['Result', res]
-  ];
-  let t = h.map(([k, v]) => `[${k} "${v.replace(/"/g, "'")}"]`).join('\n') + '\n\n';
-  game.history().forEach((m, i) => {
-    t += (i % 2 ? '' : `${i / 2 + 1}. `) + m + ' ';
-  });
-  return t + res + '\n';
-}
-
-function makeScanner() {
-  const game = new Chess();
-  let ref = null, prev = null, stable = 0, peak = 0, settled = 0, cand = 0, rej = 0, rebase = 0, last = 0, frames = 0;
-  const need = SETTLE();
-  return {
-    game,
-    step(frac) {
-      const cur = grab(); frames++;
-      if (!ref) { ref = cur; prev = cur; return false; }
-      const thr = THR();
-      const mx = Math.max(...diff(prev, cur)); last = mx; peak = Math.max(peak, mx);
-      prev = cur; stable = mx > thr ? 0 : stable + 1;
-      if (stable === need) {
-        settled++;
-        const d = diff(ref, cur);
-        const n = d.filter(v => v > thr).length;
-        if (n >= 18 && game.history().length === 0) {
-          ref = cur; rebase++;
-        } else if (n >= 2) {
-          cand++;
-          const [m, sc] = bestMove(game, d);
-          const f = m ? idx(m.from) : -1;
-          const t = m ? idx(m.to) : -1;
-          const coreMin = m ? Math.min(d[f], d[t]) : 0;
-          const isCastling = m && (m.flags.includes('k') || m.flags.includes('q'));
-          
-          if (m && (coreMin >= thr * 0.4 || isCastling) && sc >= thr * 1.5) {
-            game.move({from: m.from, to: m.to, promotion: 'q'});
-            ref = cur;
-            $('out').value = buildPgn(game);
-          } else {
-            rej++;
-          }
-        }
-      }
-      $('st').textContent = `Scanning: ${Math.round(100 * frac)}% completed (${game.history().length} moves found)...`;
-      $('dbg').textContent = `[Win95 Debug] frames:${frames} | delta:${last.toFixed(1)} | peak:${peak.toFixed(1)} | settled:${settled} | candidates:${cand} | rej:${rej}`;
-      return game.isGameOver();
-    }
-  };
-}
-
-$('go').onclick = async () => {
-  $('go').disabled = true;
-  const sc = makeScanner();
-  const dur = vid.duration;
-  await seek(0.05); await sleep(150);
-  if ('requestVideoFrameCallback' in vid) {
-    vid.playbackRate = +$('speed').value;
-    await new Promise(async res => {
-      let fin = false, lastT = -1;
-      const end = () => { if (fin) return; fin = true; vid.pause(); res(); };
-      vid.onended = end;
-      const cb = (now, meta) => {
-        if (fin) return;
-        if (lastT < 0 || meta.mediaTime - lastT >= STEP) {
-          lastT = meta.mediaTime;
-          if (sc.step(meta.mediaTime / dur)) { end(); return; }
-        }
-        vid.requestVideoFrameCallback(cb);
-      };
-      vid.requestVideoFrameCallback(cb);
-      try { await vid.play(); } catch (e) {
-        $('st').textContent = 'Playback was blocked by browser. Please tap Convert again.';
-        end();
-      }
-    });
-    vid.playbackRate = 1;
-  } else {
-    for (let t = 0; t < dur; t += STEP) {
-      await seek(t); await sleep(40);
-      if (sc.step(t/dur)) break;
-    }
-  }
-  $('out').value = buildPgn(sc.game);
-  $('st').textContent = `Finished: ${sc.game.history().length} moves successfully recognized.`;
-  $('go').disabled = false;
+ }
+ $('out').value=buildPgn(sc.game);
+ $('st').textContent=`Done: ${sc.game.history().length} moves. You can edit the PGN below.`;
+ $('go').disabled=false;
 };
-
-$('dl').onclick = () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([$('out').value], {type: 'application/x-chess-pgn'}));
-  a.download = 'game.pgn';
-  a.click();
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('out').value],{type:'application/x-chess-pgn'}));a.download='game.pgn';a.click();};
+$('cp').onclick=()=>navigator.clipboard.writeText($('out').value);
+$('sh').onclick=async()=>{
+ const f=new File([$('out').value],'game.pgn',{type:'text/plain'});
+ if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
+ else if(navigator.share)await navigator.share({text:$('out').value});
 };
-
-$('cp').onclick = () => navigator.clipboard.writeText($('out').value);
-
-$('sh').onclick = async () => {
-  const f = new File([$('out').value], 'game.pgn', {type: 'text/plain'});
-  if (navigator.canShare && navigator.canShare({files: [f]})) {
-    await navigator.share({files: [f]});
-  } else if (navigator.share) {
-    await navigator.share({text: $('out').value});
-  }
-};
-</script>
-</body>
-</html>
+</script></body></html>
